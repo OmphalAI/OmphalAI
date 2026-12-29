@@ -56,7 +56,7 @@
   .head { position: relative; height: 56px; margin-inline: calc(var(--pad) - 20px); border-radius: 99px; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 11px 0 16px; }
   .head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 1px solid var(--edge); background: var(--bar); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 10px 30px rgb(0 0 0 / .22), inset 0 1px rgb(255 255 255 / .1); }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-  .logo { position: relative; width: 40px; height: 40px; flex: none; } .logo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .logo { position: relative; width: 40px; height: 40px; flex: none; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .1); } .logo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
   .solid .logo img { visibility: hidden; } .flat .logo canvas { display: none; }
   nav { display: flex; gap: 48px; }
   nav a { font-size: 14px; color: rgb(var(--fg) / .72); text-decoration: none; }
