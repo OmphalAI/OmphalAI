@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmphalAI · Your own AI server</title>
+<meta name="description" content="Your own AI server, shared by several people. The model runs on your computer and works with apps made for OpenAI.">
+<link rel="canonical" href="https://omphalai.xyz/">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OmphalAI">
+<meta property="og:title" content="OmphalAI · Your own AI server">
+<meta property="og:description" content="The model runs on your computer, shared by several people. Try it without a key.">
+<meta property="og:url" content="https://omphalai.xyz/">
+<meta property="og:image" content="https://omphalai.xyz/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The OmphalAI logo: a blue sphere in a gold cage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@OmphalAI">
+<link rel="icon" type="image/png" href="/icon.png">
+<script>
+  // black unless this browser chose white; set before anything is drawn
+  document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --fg: 255 255 255; --strong: #fff; --bg: #000; --bar: rgb(8 8 12 / .7); --side: #0a0a0c; --quiet: #a09b93; --fade: #85858d; --press: #dcdad6; --panel: #101112; --tile: #141517; --ink: #f0eeea; --soft: #b5b0a8; --line: rgb(var(--fg) / .12); --edge: rgb(var(--fg) / .2);
+    --ok: #4cc38a; --bad: #ff8a80; --data: #7f86ee;
+    --head: "Google Sans", "Helvetica Neue", Arial, sans-serif; --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --pad: max(76px, calc(50vw - 644px));
+  }
+  :root[data-theme=light] {
+    color-scheme: light;
+    --fg: 0 0 0; --strong: #000; --bg: #fff; --bar: rgb(255 255 255 / .78); --side: #f1f1f4; --quiet: #65625d; --fade: #5c5c66; --press: #33333a; --panel: #f8f8fa; --tile: #fff; --ink: #17171a; --soft: #514f4c;
+    --line: rgb(var(--fg) / .15); --ok: #17804c; --bad: #b8291f; --data: #4a50cf;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, h3, p, dl, dd, figure { margin: 0; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--strong); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  /* the aurora behind the whole page; without WebGL a still glow in the same colours */
+  #aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  .still #aurora { background: radial-gradient(60% 50% at 25% 15%, rgb(127 134 238 / .2), transparent), radial-gradient(55% 45% at 80% 30%, rgb(196 146 88 / .13), transparent); }
+
+  /* the page runs from edge to edge; --pad keeps the words within 1440px */
+  .frame { overflow-x: clip; }
+
+  /* a capsule that floats over the page */
+  header { position: sticky; top: 12px; z-index: 50; margin-top: 12px; pointer-events: none; }
+  .head { position: relative; height: 56px; margin-inline: calc(var(--pad) - 20px); border-radius: 99px; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 11px 0 16px; }
+  .head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 1px solid var(--edge); background: var(--bar); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 10px 30px rgb(0 0 0 / .22), inset 0 1px rgb(255 255 255 / .1); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .logo { position: relative; width: 40px; height: 40px; flex: none; } .logo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .solid .logo img { visibility: hidden; } .flat .logo canvas { display: none; }
+  nav { display: flex; gap: 48px; }
+  nav a { font-size: 14px; color: rgb(var(--fg) / .72); text-decoration: none; }
+  nav a:hover { color: var(--strong); }
+  .pill { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 20px; border-radius: 99px; border: 1px solid rgb(var(--fg) / .45); background: var(--bg); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: border-color .15s, background-color .15s; }
+  .pill:hover { border-color: var(--strong); }
+  .pill.full { background: var(--strong); border-color: var(--strong); color: var(--bg); }
+  .pill.full:hover { background: var(--press); }
+  .pill.small { min-height: 32px; padding: 5px 16px; font-size: 13px; }
+  #menu { display: none; }
+  .tools { display: flex; align-items: center; gap: 10px; }
+  #theme, .x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; }
+  #theme:hover, .x:hover { background: rgb(var(--fg) / .1); }
+  [data-theme=dark] .moon, [data-theme=light] .sun { display: none; }
+
+  .hero { position: relative; min-height: min(740px, calc(100vh - 60px)); display: grid; grid-template-rows: 1fr auto; overflow: hidden; }
+  #rain { position: absolute; inset: 0; width: 100%; height: 100%; mask: linear-gradient(#000 65%, transparent); }
+  .open { position: relative; display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 24px; padding: 32px calc(var(--pad) - 36px) 0 var(--pad); }
+  .stage { position: relative; align-self: stretch; min-height: 560px; display: flex; align-items: end; justify-content: center; }
+  .stage canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 28px); mask: linear-gradient(transparent, #000 12% 86%, transparent) intersect, linear-gradient(90deg, transparent, #000 14% 86%, transparent); cursor: grab; touch-action: pan-y; }
+  .stage canvas:active { cursor: grabbing; }
+  .stage figcaption { text-align: center; font-size: 14px; color: var(--soft); min-height: 1.6em; }
+  .flat .stage, .flat .scene, .flat [data-scrub] { display: none; }
+  .flat .open { grid-template-columns: minmax(0, 1fr); }
+  h1 { font: 400 clamp(36px, 4.5vw, 58px)/1.02 var(--head); letter-spacing: -.025em; text-wrap: balance; padding-bottom: .16em;
+    background: linear-gradient(var(--strong) 45%, var(--fade)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { font-size: 18px; margin-top: 16px; max-width: 31em; text-wrap: pretty; }
+  .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+  .strip { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 44px; padding: 24px var(--pad) 32px; font-size: 14px; color: var(--soft); }
+  #motion { margin-left: auto; }
+  .strip b { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--soft); margin-right: 8px; vertical-align: 1px; }
+  .ok .dot { background: var(--ok); } .bad .dot { background: var(--bad); }
+
+  main > section:not(.hero) { padding: 64px var(--pad); }
+  .top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px 64px; align-items: end; margin-bottom: 40px; }
+  h2 { font: 400 clamp(32px, 3.75vw, 48px)/1.08 var(--head); letter-spacing: -.025em; text-wrap: balance; }
+  h2 span { display: block; color: var(--quiet); }
+  .sym { font: inherit; color: inherit; }
+  .top p { font-size: 19px; color: var(--soft); text-wrap: pretty; }
+
+  .panel { border: 1px solid var(--line); border-top-color: rgb(var(--fg) / .45); border-radius: 8px; background: var(--panel); overflow: hidden; }
+  .board { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+  .side { padding: 20px; background: var(--side); border-right: 1px solid var(--line); font-size: 14px; }
+  .side h3 { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .side dt { color: var(--soft); font-size: 13px; margin-top: 16px; }
+  .side dd { overflow-wrap: anywhere; }
+  .side button { margin-top: 20px; }
+  .view { padding: 18px; display: grid; gap: 18px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .tile { grid-column: span 4; border: 1px solid var(--line); border-radius: 4px; background: var(--tile); padding: 14px 16px; }
+  .tile.half { grid-column: span 6; }
+  .tile.live3d { position: relative; padding-right: 124px; min-height: 108px; }
+  .tile canvas { position: absolute; right: 8px; top: 50%; width: 112px; height: 96px; margin-top: -48px; }
+  .flat .tile.live3d { padding-right: 16px; }
+  #status .panel { transform-origin: 50% 0; }
+  .tile h3, .tile dt { font-size: 14px; font-weight: 400; color: var(--soft); }
+  .num { font-size: 24px; line-height: 1.3; margin-top: 10px; }
+  .num small { font-size: 13px; color: var(--soft); }
+  .bar { height: 6px; border-radius: 3px; background: rgb(var(--fg) / .12); overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--data); }
+  .plot { position: relative; margin-top: 12px; }
+  .plot svg { display: block; width: 100%; height: 190px; overflow: visible; }
+  .plot text { fill: var(--soft); font-size: 12px; }
+  #tip { position: absolute; top: 0; pointer-events: none; background: var(--bg); border: 1px solid var(--edge); border-radius: 4px; padding: 3px 8px; font-size: 13px; white-space: nowrap; }
+  .wide { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th { font-weight: 500; color: var(--soft); }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; overflow-wrap: anywhere; }
+  .hint { font-size: 14px; color: var(--soft); margin-top: 12px; }
+  #ask { padding: 56px 24px; max-width: 520px; margin: 0 auto; }
+  label { display: block; font-weight: 500; margin-bottom: 8px; }
+  .row { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid rgb(var(--fg) / .45); border-radius: 99px; padding: 7px 18px; }
+  #wrong { color: var(--bad); margin-top: 10px; font-size: 15px; }
+
+  /* the story: the words scroll past, the picture stays and follows them */
+  .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 56px; }
+  .scene { grid-column: 2; grid-row: 1; position: sticky; top: 60px; height: calc(100vh - 60px); height: calc(100svh - 60px); }
+  .scene canvas { display: block; width: 100%; height: 100%; mask: linear-gradient(transparent, #000 10% 90%, transparent); }
+  .story ol { grid-column: 1; grid-row: 1; list-style: none; margin: 0; padding: 0; }
+  .story li { min-height: 95vh; display: flex; flex-direction: column; justify-content: center; opacity: .4; transition: opacity .3s; }
+  .story li.on, .flat .story li { opacity: 1; }
+  .flat .story { grid-template-columns: minmax(0, 1fr); } .flat .story li { min-height: 0; padding: 28px 0; }
+  .story h3 { font: 400 clamp(26px, 2.7vw, 36px)/1.15 var(--head); letter-spacing: -.02em; text-wrap: balance; }
+  .story p { color: var(--soft); font-size: 17px; margin-top: 14px; max-width: 28em; text-wrap: pretty; }
+  .story .eg { font-size: 14px; border-left: 2px solid var(--data); padding-left: 14px; margin-top: 24px; }
+  .eg code, .paths code, .cmd code { font-family: var(--mono); }
+  .eg code { color: var(--ink); overflow-wrap: anywhere; }
+
+  .use { display: grid; grid-template-columns: 1.35fr 1fr; }
+  .use > div { min-width: 0; }
+  .use > div:first-child { border-right: 1px solid var(--line); }
+  .bartop { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 16px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { font: inherit; font-size: 14px; color: var(--soft); background: none; border: 1px solid transparent; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+  .tabs button[aria-selected=true] { color: var(--ink); background: rgb(var(--fg) / .07); border-color: var(--line); }
+  pre { margin: 0; padding: 20px; overflow-x: auto; font: 14px/1.65 var(--mono); }
+  .paths { padding: 8px 20px; }
+  .paths div { padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .paths div:last-child { border: 0; }
+  .paths dt { font-size: 14px; overflow-wrap: anywhere; }
+  .paths dd { font-size: 14px; color: var(--soft); }
+  .band { display: block; width: 100%; height: clamp(240px, 32vw, 400px); margin-bottom: 24px; }
+  pre mark { background: none; color: inherit; border-radius: 3px; box-shadow: 0 0 0 3px transparent; transition: background-color .35s, box-shadow .35s; }
+  pre mark.on { background: rgb(127 134 238 / .34); box-shadow: 0 0 0 3px rgb(127 134 238 / .34); }
+  .cmds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .cmd { padding: 24px; display: flex; flex-direction: column; }
+  .cmd canvas { display: block; width: calc(100% + 48px); height: 210px; margin: -24px -24px 20px; }
+  .cmd h3 { font-size: 18px; font-weight: 500; }
+  .cmd p { color: var(--soft); font-size: 15px; margin: 6px 0 18px; }
+  .cmd code { margin-top: auto; display: block; font-size: 13px; line-height: 1.6; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 12px; overflow-wrap: anywhere; }
+  .cmd code span { white-space: nowrap; }
+  .talk { padding: 24px; }
+  #log { display: flex; flex-direction: column; gap: 14px; min-height: 180px; max-height: 440px; overflow-y: auto; overscroll-behavior: contain; }
+  #log p { max-width: min(85%, 44em); padding: 10px 16px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #log .q { align-self: flex-end; background: rgb(127 134 238 / .26); } #log .a { background: rgb(var(--fg) / .07); } #log .e { color: var(--bad); padding-left: 0; }
+  #log .a:empty::after { content: "Thinking"; color: var(--soft); }
+  .ideas { display: flex; flex-wrap: wrap; gap: 10px; margin: auto 0; }
+  .talk form { margin-top: 20px; } .talk input { padding-block: 10px; }
+  .talk code { font-family: var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+  .ca { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; margin-top: 24px; font-size: 14px; color: var(--soft); }
+  .ca code { font-family: var(--mono); color: var(--ink); }
+  .ca button { font: inherit; color: var(--ink); background: none; border: 0; padding: 4px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .coin { padding: 28px; display: flex; flex-direction: column; align-items: flex-start; }
+  .coin h3 { font-size: 14px; font-weight: 400; color: var(--soft); }
+  .coin > code { display: block; font: clamp(15px, 1.7vw, 21px)/1.4 var(--mono); margin-top: 10px; overflow-wrap: anywhere; }
+  .coin .big { font-size: 24px; line-height: 1.3; margin-top: 10px; }
+  .coin .acts { margin-top: 24px; }
+  .coin .hint { margin-top: auto; padding-top: 28px; max-width: 46em; }
+  .out { display: flex; gap: 6px; }
+  footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px var(--pad) 40px; color: var(--soft); font-size: 14px; }
+
+  @media (max-width: 1240px) {
+    .tile.live3d { padding-right: 16px; } .tile canvas { position: static; display: block; width: 100%; margin: 0 0 8px; }
+  }
+  @media (max-width: 1000px) {
+    :root { --pad: 48px; }
+    nav { gap: 22px; }
+    .top, .use, .board, .cmds { grid-template-columns: minmax(0, 1fr); }
+    .side { border-right: 0; border-bottom: 1px solid var(--line); }
+    .side dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .use > div:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+    .tile.half { grid-column: span 12; }
+  }
+  @media (max-width: 860px) {
+    /* the stone comes first, and leaves room for the title on the first screen */
+    .open { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 12px var(--pad) 0; }
+    .head a.pill { display: none; }
+    nav { gap: 14px; }
+    .stage { order: -1; min-height: clamp(230px, 50vh, 430px); }
+    .story { display: block; }
+    .scene { top: 0; height: calc(46vh + 60px); height: calc(46svh + 60px); padding-top: 60px; z-index: 2; margin-inline: calc(-1 * var(--pad)); background: linear-gradient(var(--bg) 88%, transparent); }
+    .story li { min-height: 62vh; justify-content: flex-start; padding-top: 28px; }
+    .story li:last-child { min-height: 48vh; }
+  }
+  @media (max-width: 720px) {
+    :root { --pad: 20px; }
+    header .pill { display: none; }
+    #menu { display: inline-flex; }
+    .head { margin-inline: 10px; }
+    nav { display: none; position: absolute; inset: 64px 0 auto; background: var(--bg); border: 1px solid var(--edge); border-radius: 24px; overflow: hidden; flex-direction: column; gap: 0; }
+    nav.open { display: flex; position: absolute; align-items: stretch; padding: 0; gap: 0; }
+    nav a { padding: 13px 20px; border-bottom: 1px solid var(--line); } nav a:last-child { border: 0; }
+    main > section:not(.hero) { padding-block: 44px; }
+    .strip { flex-direction: column; align-items: flex-start; } #motion { margin: 8px 0 0; }
+    .view { padding: 12px; gap: 12px; }
+    .tile { grid-column: span 6; } .tile.last { grid-column: span 12; }
+    .top p { font-size: 17px; }
+  }
+  @media (max-width: 430px) { header .tools { gap: 2px; } header .brand { gap: 6px; font-size: 14px; } header #theme, header .x { width: 30px; } header .pill.small { padding-inline: 12px; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pill { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="aurora" aria-hidden="true"></canvas>
+<div class="frame">
+<header><div class="head">
+  <a class="brand" href="#top"><span class="logo"><img src="/icon.png" width="40" height="40" alt=""><canvas id="logo" aria-hidden="true"></canvas></span>OmphalAI</a>
+  <nav id="nav" aria-label="Page">
+    <a href="#chat">Chat</a><a href="#status">Status</a><a href="#features">Features</a><a href="#connect">Connect</a><a href="#access">Access</a><a href="#token" id="tokenlink" hidden>Token</a>
+  </nav>
+  <div class="tools">
+    <button id="theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20.5 14A8.5 8.5 0 1 1 10 3.5 7 7 0 0 0 20.5 14z"/></svg></button>
+    <a class="x" href="https://github.com/OmphalAI/OmphalAI" target="_blank" rel="noopener" aria-label="OmphalAI on GitHub"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg></a><a class="x" href="https://x.com/OmphalAI" target="_blank" rel="noopener" aria-label="OmphalAI on X"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+    <a class="pill small" href="#connect">Connect an app</a>
+    <button class="pill small" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+  </div>
+</div></header>
+
+<main id="top">
+  <section class="hero">
+    <canvas id="rain" aria-hidden="true"></canvas>
+    <div class="open"><div>
+      <h1>Your own AI server,<br>shared by several people</h1>
+      <p>The model runs on your own computer, and conversations stay there. Apps made for OpenAI can use it with a new address and key.</p>
+      <div class="acts"><a class="pill full" href="#chat">Try the chat</a><a class="pill" href="https://github.com/OmphalAI/OmphalAI" target="_blank" rel="noopener">View on GitHub</a></div>
+      <p class="ca" id="ca" hidden><span class="sym"></span><code></code><button type="button">Copy address</button></p>
+    </div>
+    <figure class="stage"><canvas id="stage" aria-hidden="true"></canvas><figcaption id="stagetext"></figcaption></figure></div>
+    <div class="strip">
+      <span id="state" role="status"><i class="dot"></i><b id="statetext">Connecting</b></span>
+      <span class="live" hidden>Model <b id="model"></b></span>
+      <span class="live" hidden>Runs on <b id="device"></b></span>
+      <span class="live" hidden>Reads up to <b id="context"></b></span>
+      <button class="pill small" id="motion"></button>
+    </div>
+  </section>
+
+  <section id="chat">
+    <div class="top"><h2>Try it now. <span id="chatkey">Ask the model a question.</span></h2><p>The answer comes from the model on this server. It is a small model, so check what it says.</p></div>
+    <div class="panel talk">
+      <div id="log" role="log" aria-label="Conversation"><div class="ideas"><button class="pill small">What can you do?</button><button class="pill small">Explain what an AI server is</button><button class="pill small">Write a short poem about the sea</button></div></div>
+      <form id="talk"><div class="row"><input id="say" aria-label="Your question" placeholder="Ask a question" maxlength="1500" autocomplete="off" required><button class="pill full" id="send">Send</button></div></form>
+      <p class="hint">Conversations are not saved to disk or written to the log.<span id="guesthint" hidden> Without a key you can ask 5 questions a minute, with short answers. The same from a terminal:<br><code id="guestcurl"></code></span></p>
+    </div>
+  </section>
+
+  <section id="status">
+    <div class="top"><h2>Live status. <span>What the server is doing now.</span></h2><p>The numbers update every two seconds while this page is open.</p></div>
+    <div class="panel">
+      <form id="ask" hidden>
+        <label for="key">API key</label>
+        <div class="row"><input id="key" type="password" autocomplete="off" required aria-describedby="wrong"><button class="pill full">Show status</button></div>
+        <p id="wrong" role="alert"></p>
+        <p class="hint">The key stays in this tab and is forgotten when you close it.</p>
+      </form>
+      <p id="wait" class="hint" style="padding: 40px 24px; margin: 0">Connecting to the server.</p>
+      <div class="board" id="all" hidden>
+        <div class="side">
+          <h3 id="you"></h3>
+          <dl>
+            <div><dt>Requests a minute</dt><dd id="perminute"></dd></div>
+            <div><dt>Requests at once</dt><dd id="parallel"></dd></div>
+            <div><dt>Conversations in memory</dt><dd id="kept"></dd></div>
+            <div><dt>Memory they use</dt><dd id="cache"></dd></div>
+            <div><dt>Answers since start</dt><dd id="answers"></dd></div>
+            <div><dt>Running for</dt><dd id="uptime"></dd></div>
+          </dl>
+          <button class="pill small" id="forget" hidden>Forget this key</button>
+        </div>
+        <div class="view">
+          <div class="tile live3d"><canvas data-scrub="answers" aria-hidden="true"></canvas><h3>Answers in progress</h3><p class="num" id="active"></p></div>
+          <div class="tile live3d"><canvas data-scrub="queue" aria-hidden="true"></canvas><h3>Requests waiting</h3><p class="num" id="waiting"></p></div>
+          <div class="tile last live3d"><canvas data-scrub="record" aria-hidden="true"></canvas><h3 id="minetitle">Your tokens today</h3><p class="num"><span id="mine"></span> <small id="ofday"></small></p><div class="bar" id="daybar" hidden><i></i></div></div>
+          <div class="tile half"><h3>Tokens written per second</h3><p class="num" id="rate"></p>
+            <figure class="plot" id="plot"><svg role="img" aria-label="Tokens written per second since this page was opened"></svg><div id="tip" hidden></div></figure></div>
+          <div class="tile half"><h3 id="title">Usage today (UTC)</h3>
+            <div class="wide" id="usage"><table aria-labelledby="title">
+              <thead><tr><th scope="col">User</th><th scope="col">Requests</th><th scope="col">Read</th><th scope="col">Written</th></tr></thead>
+              <tbody id="users"></tbody>
+            </table></div>
+            <p class="hint" id="none">No requests yet today.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="top"><h2>One model, many users. <span>Everyone gets a turn.</span></h2><p>The model is loaded once. The server divides its time between the people who ask.</p></div>
+    <div class="story">
+      <div class="scene"><canvas id="story" aria-hidden="true"></canvas></div>
+      <ol>
+        <li data-step="key"><h3>A key and limits for each person</h3><p>Limits are optional and take effect without a restart. Only a fingerprint of each key is stored.</p><p class="eg">Example limits: 30 requests a minute, 200,000 tokens a day</p></li>
+        <li data-step="turns"><h3>Answers side by side</h3><p>Answers take turns, one step each. When there is a queue, whoever has the fewest answers in progress goes first.</p><p class="eg">Four answers, one step each in turn</p></li>
+        <li data-step="memory"><h3>Follow-ups start sooner</h3><p>A finished conversation stays in memory, so only the new part is read. It is never shared between users.</p><p class="eg">The new question lands on what is already in memory</p></li>
+        <li data-step="scroll"><h3>Logs without conversations</h3><p>The log has names, token counts and times. It never has questions or answers. If an app disconnects, its answer stops.</p><p class="eg"><code>14:08:31Z Budi · 65 + 40 tokens (53 from memory) · 0.4 s</code></p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="connect">
+    <div class="top"><h2>Connect an app. <span>Change the address and the key.</span></h2><p>Chat, streaming and tool calls use the same format as OpenAI's API.</p></div>
+    <canvas class="band" data-scrub="link" aria-hidden="true"></canvas>
+    <div class="panel use">
+      <div>
+        <div class="bartop"><div class="tabs" role="tablist" aria-label="Example"><button role="tab" id="t0" aria-controls="code" aria-selected="true">Python</button><button role="tab" id="t1" aria-controls="code" aria-selected="false" tabindex="-1">curl</button></div><button class="pill small" id="copy">Copy</button></div>
+        <pre id="code" role="tabpanel" aria-labelledby="t0" tabindex="0"></pre>
+      </div>
+      <dl class="paths">
+        <div><dt><code>POST /v1/chat/completions</code></dt><dd>Conversations, streaming and tools</dd></div>
+        <div><dt><code>POST /v1/completions</code></dt><dd>Continues a text</dd></div>
+        <div><dt><code>GET /v1/models</code></dt><dd>The name of the loaded model</dd></div>
+        <div><dt><code>GET /v1/status</code></dt><dd>The numbers on this page</dd></div>
+        <div><dt><code>GET /health</code></dt><dd>Whether the server is up, without a key</dd></div>
+        <div><dt>Not available</dt><dd>Embeddings, guaranteed JSON, required tool calls, several answers to one request, and logprobs. A request for one gets a clear error.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="access">
+    <div class="top"><h2>Give people access. <span>One command per person.</span></h2><p>Without keys, anyone on this computer can use the server. After the first key, every request needs one. The <code>omphalai</code> command comes with the <a href="https://github.com/OmphalAI/OmphalAI" target="_blank" rel="noopener">source code on GitHub</a>.</p></div>
+    <div class="cmds">
+      <div class="panel cmd"><canvas data-scrub="add" aria-hidden="true"></canvas><h3>Add a person</h3><p>The key is shown once, so copy it right away.</p><code>omphalai keys add budi <span>--per-minute 30</span> <span>--per-day 200000</span> <span>--parallel 2</span></code></div>
+      <div class="panel cmd"><canvas data-scrub="remove" aria-hidden="true"></canvas><h3>Remove a person</h3><p>Their key stops working at once.</p><code>omphalai keys remove budi</code></div>
+      <div class="panel cmd"><canvas data-scrub="open" aria-hidden="true"></canvas><h3>Open it to your network</h3><p>This needs at least one key. Traffic is not encrypted, so use an HTTPS proxy on the internet.</p><code>omphalai serve MODEL <span>--host 0.0.0.0</span></code></div>
+    </div>
+  </section>
+
+  <section id="token" hidden>
+    <div class="top"><h2><b class="sym"></b> on Robinhood Chain. <span>One address, posted here.</span></h2><p>Compare the contract address with this page before you trade. A token with the same name and another address is not ours.</p></div>
+    <div class="panel use">
+      <div class="coin">
+        <h3>Contract address</h3>
+        <code id="address"></code>
+        <div class="acts"><button class="pill full" id="copyca">Copy address</button><a class="pill" id="gmgn" target="_blank" rel="noopener">View on GMGN</a><a class="pill" id="scan" target="_blank" rel="noopener">View on Blockscout</a><a class="pill" href="https://x.com/OmphalAI" target="_blank" rel="noopener">Follow on X</a></div>
+        <p class="hint">You do not need <span class="sym"></span> to use the server. Its price can fall to zero. OmphalAI is not connected to Robinhood or GMGN.</p>
+      </div>
+      <dl class="paths">
+        <div><dt>Name</dt><dd>OmphalAI</dd></div>
+        <div><dt>Ticker</dt><dd class="sym"></dd></div>
+        <div><dt>Network</dt><dd>Robinhood Chain</dd></div>
+        <div><dt>Chain ID</dt><dd>4663</dd></div>
+        <div><dt>Website</dt><dd>omphalai.xyz</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+<footer><span>OmphalAI. The AI engine comes from Pythia, under the MIT license.</span><span class="out"><a class="x" href="https://github.com/OmphalAI/OmphalAI" target="_blank" rel="noopener" aria-label="OmphalAI on GitHub"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg></a><a class="x" href="https://x.com/OmphalAI" target="_blank" rel="noopener" aria-label="OmphalAI on X"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span></footer>
+</div>
+<script>
+  const $ = id => document.getElementById(id), num = n => n.toLocaleString('en');
+  const time = s => s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min` : `${Math.floor(s / 86400)} d ${Math.floor(s / 3600) % 24} h`;
+  let timer, past = [], asking = false;
+  // the key stays in this tab only, and goes when it is closed
+  const saved = () => sessionStorage.getItem('key') || '';
+  const live = on => document.querySelectorAll('.live').forEach(e => e.hidden = !on);
+  const state = (text, kind) => { if ($('statetext').textContent !== text) $('statetext').textContent = text; $('state').className = kind; };
+  async function load() {
+    clearTimeout(timer);
+    const key = saved();
+    try {
+      const r = await fetch('/v1/status', { headers: key ? { Authorization: `Bearer ${key}` } : {} });
+      if (r.status === 401) {
+        sessionStorage.removeItem('key'); past = [];
+        $('all').hidden = $('wait').hidden = true; $('ask').hidden = false; live(false); tell(null); $('chatkey').textContent = 'Enter your key under Status first.';
+        $('wrong').textContent = key ? 'This key does not work. Check it and try again.' : '';
+        return state('Running. Enter your API key below to see more.', 'ok');
+      }
+      if (!r.ok) throw new Error(r.status);
+      show(await r.json(), key);
+    } catch { tell(null); state('The server does not answer. Trying again.', 'bad'); $('wait').textContent = 'The server does not answer. Trying again.'; }
+    timer = setTimeout(load, document.hidden ? 15000 : 2000);
+  }
+  const tell = s => { window.serverStatus = s; dispatchEvent(new CustomEvent('server', { detail: s })); }; // for the 3D parts
+  function show(s, key) {
+    tell(s);
+    const guest = s.you.guest;
+    $('chatkey').textContent = key ? 'With your key.' : 'No key needed.'; $('guesthint').hidden = !guest;
+    $('minetitle').textContent = guest ? "Visitors' tokens today" : 'Your tokens today'; $('forget').textContent = key ? 'Forget this key' : 'Use your key';
+    $('wait').hidden = true; $('ask').hidden = !asking; $('all').hidden = false; $('forget').hidden = !key && !guest; $('wrong').textContent = ''; live(true);
+    state(s.up ? 'Running' : 'Stopped', s.up ? 'ok' : 'bad');
+    $('model').textContent = s.model; $('device').textContent = s.device; $('context').textContent = `${num(s.context)} tokens`;
+    const you = s.you, limit = n => n == null ? 'No limit' : num(n);
+    $('you').textContent = key ? you.name : guest ? 'Visitor without a key' : 'This computer';
+    $('perminute').textContent = limit(you.per_minute); $('parallel').textContent = limit(you.parallel);
+    $('active').textContent = num(s.active); $('waiting').textContent = num(s.waiting); $('kept').textContent = num(s.kept_conversations);
+    $('cache').textContent = `${num(Math.round(s.cache_bytes / 1048576))} MB`; $('answers').textContent = num(s.answers); $('uptime').textContent = time(s.uptime_seconds);
+    const me = s.today.find(u => u.name === you.name), used = me ? me.prompt_tokens + me.answer_tokens : 0;
+    $('mine').textContent = num(used); $('ofday').textContent = you.per_day == null ? 'no daily limit' : `of ${num(you.per_day)}`;
+    $('daybar').hidden = you.per_day == null; $('daybar').firstElementChild.style.width = `${Math.min(100, 100 * used / (you.per_day || 1))}%`;
+    $('users').replaceChildren(...s.today.map(u => {
+      const tr = document.createElement('tr');
+      for (const v of [u.name, num(u.requests), num(u.prompt_tokens), num(u.answer_tokens)]) tr.insertCell().textContent = v;
+      return tr;
+    }));
+    $('none').hidden = s.today.length > 0; $('usage').hidden = !s.today.length;
+    $('rate').textContent = s.tokens_per_second.toFixed(1);
+    past.push([Date.now(), s.tokens_per_second]); if (past.length > 150) past.shift();
+    draw();
+  }
+
+  // the speed since this page was opened
+  const svg = $('plot').firstElementChild, H = 190, base = 164;
+  let at = null;
+  const el = (tag, a, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
+  function scale() {
+    const w = svg.clientWidth - 40, top = Math.max(...past.map(p => p[1])), unit = 10 ** Math.floor(Math.log10(top || 1));
+    const max = Math.max(4, [1, 2, 4, 6, 8, 10].map(k => k * unit).find(m => m >= top) || 4), from = past[0][0], span = Math.max(60000, past.at(-1)[0] - from);
+    return { w, max, x: t => (t - from) / span * w, y: v => base - v / max * (base - 10), span };
+  }
+  function draw() {
+    if (!past.length || !svg.clientWidth) return;
+    const { w, max, x, y, span } = scale(), out = [];
+    for (const v of [0, max / 2, max]) out.push(el('line', { x1: 0, x2: w, y1: y(v), y2: y(v), stroke: 'var(--line)' }), el('text', { x: w + 8, y: y(v) + 4 }, num(v)));
+    out.push(el('text', { x: 0, y: H - 4 }, 'Opened'), el('text', { x: w, y: H - 4, 'text-anchor': 'end' }, `${Math.round(span / 60000)} min`));
+    out.push(el('polyline', { points: past.map(p => `${x(p[0])},${y(p[1])}`).join(' '), fill: 'none', stroke: 'var(--data)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    const p = at == null ? past.at(-1) : past.reduce((a, b) => Math.abs(x(b[0]) - at) < Math.abs(x(a[0]) - at) ? b : a);
+    if (at != null) out.push(el('line', { x1: x(p[0]), x2: x(p[0]), y1: 10, y2: base, stroke: 'rgb(var(--fg) / .4)' }));
+    out.push(el('circle', { cx: x(p[0]), cy: y(p[1]), r: 4, fill: 'var(--data)', stroke: 'var(--tile)', 'stroke-width': 2 }));
+    svg.replaceChildren(...out);
+    const tip = $('tip'); tip.hidden = at == null;
+    if (at != null) { tip.textContent = `${p[1].toFixed(1)} at ${new Date(p[0]).toLocaleTimeString('en', { hour12: false })}`; tip.style.left = `${Math.max(0, Math.min(x(p[0]) + 10, w - tip.offsetWidth))}px`; }
+  }
+  $('plot').onpointermove = e => { at = e.clientX - svg.getBoundingClientRect().left; draw(); };
+  $('plot').onpointerleave = () => { at = null; draw(); };
+
+  $('ask').onsubmit = e => { e.preventDefault(); asking = false; sessionStorage.setItem('key', $('key').value.trim()); $('key').value = ''; load(); };
+  $('forget').onclick = () => { if (saved()) sessionStorage.removeItem('key'); else asking = !asking; load(); if (asking) { $('ask').hidden = false; $('key').focus(); } };
+
+  // the chat: the last few turns go along, so that a follow-up is understood
+  const log = $('log'), talk = []; let going = null;
+  $('guestcurl').textContent = `curl ${location.origin}/v1/chat/completions -H "Content-Type: application/json" -d '{"messages": [{"role": "user", "content": "Hello!"}]}'`;
+  const add = (kind, text) => { const p = document.createElement('p'); p.className = kind; p.textContent = text; log.append(p); log.scrollTop = log.scrollHeight; return p; };
+  async function say(text) {
+    log.querySelector('.ideas')?.remove(); add('q', text); const p = add('a', ''), key = saved(); let answer = '', left = '';
+    going = new AbortController(); $('send').textContent = 'Stop';
+    try {
+      const r = await fetch('/v1/chat/completions', { method: 'POST', signal: going.signal, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) },
+        body: JSON.stringify({ stream: true, max_tokens: 256, temperature: .7, messages: [...talk.slice(-6), { role: 'user', content: text }] }) });
+      if (!r.ok) throw Error((await r.json()).error.message);
+      for (const reader = r.body.pipeThrough(new TextDecoderStream()).getReader(); ;) {
+        const { done, value } = await reader.read(); if (done) break;
+        const parts = (left + value).split('\n\n'); left = parts.pop();
+        for (const l of parts) if (l.startsWith('data: {')) {
+          const v = JSON.parse(l.slice(6)); if (v.error) throw Error(v.error.message);
+          answer += v.choices[0]?.delta?.content || '';
+        }
+        const low = log.scrollHeight - log.scrollTop - log.clientHeight < 40; p.textContent = answer; if (low) log.scrollTop = log.scrollHeight;
+      }
+    } catch (e) { if (e.name !== 'AbortError') { if (!answer) p.remove(); add('e', e instanceof TypeError ? 'The server does not answer. Try again.' : e.message[0].toUpperCase() + e.message.slice(1)); } else if (!answer) p.remove(); }
+    if (answer) talk.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
+    going = null; $('send').textContent = 'Send';
+  }
+  $('say').oninvalid = e => { if (going) e.preventDefault(); };
+  $('send').onclick = e => { if (going) { e.preventDefault(); going.abort(); } };
+  $('talk').onsubmit = e => { e.preventDefault(); const t = $('say').value.trim(); if (!t || going) return; $('say').value = ''; say(t); };
+  for (const b of log.querySelectorAll('.ideas button')) b.onclick = () => say(b.textContent);
+
+  // examples with this server's own address
+  const url = location.origin, codes = [`from openai import OpenAI
+
+client = OpenAI(
+    base_url="${url}/v1",
+    api_key="YOUR_KEY",
+)
+answer = client.chat.completions.create(
+    model="any",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(answer.choices[0].message.content)`, `curl ${url}/v1/chat/completions \\
+  -H "Authorization: Bearer YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"messages": [{"role": "user", "content": "Hello!"}]}'`];
+  const tabs = [$('t0'), $('t1')];
+  // the address and the key are marked, and light up one after the other as the example scrolls into view
+  function write(text) {
+    $('code').replaceChildren(...text.split(/(https?:\/\/[^\/\s"]+(?:\/v1(?="))?|YOUR_KEY)/).map((part, i) => { if (i % 2 === 0) return part; const m = document.createElement('mark'); m.textContent = part; return m; }));
+    light();
+  }
+  function light() {
+    const at = 1 - $('code').getBoundingClientRect().top / innerHeight;
+    for (const m of $('code').querySelectorAll('mark')) m.classList.toggle('on', at > (m.textContent === 'YOUR_KEY' ? .42 : .28));
+  }
+  addEventListener('scroll', light, { passive: true });
+  const pick = i => { tabs.forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; }); write(codes[i]); $('code').setAttribute('aria-labelledby', tabs[i].id); };
+  tabs.forEach((t, i) => { t.onclick = () => pick(i); t.onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { pick(1 - i); tabs[1 - i].focus(); } }; });
+  pick(0);
+  $('copy').onclick = async () => {
+    let done = true;
+    try { await navigator.clipboard.writeText($('code').textContent); } catch { getSelection().selectAllChildren($('code')); done = false; } // no clipboard without HTTPS
+    $('copy').textContent = done ? 'Copied' : 'Selected, press Ctrl+C'; setTimeout(() => $('copy').textContent = 'Copy', 2500);
+  };
+  // the token's address, once an admin has posted it at /admin
+  let coin = '', shown = '';
+  async function token() {
+    try {
+      const r = await fetch('/v1/token'); if (!r.ok) throw 0; const t = await r.json(), a = t.ticker && t.address || '';
+      if (a + t.ticker !== shown) {
+        shown = a + t.ticker; coin = a; for (const e of document.querySelectorAll('.sym')) e.textContent = t.ticker || ''; $('address').textContent = a; $('ca').querySelector('code').textContent = a && `${a.slice(0, 6)}…${a.slice(-4)}`;
+        for (const id of ['token', 'tokenlink', 'ca']) $(id).hidden = !a;
+        $('gmgn').href = `https://gmgn.ai/robinhood/token/${a}`; $('scan').href = `https://robinhoodchain.blockscout.com/token/${a}`;
+      }
+    } catch { }
+    setTimeout(token, document.hidden ? 120000 : 20000);
+  }
+  token();
+  for (const b of [$('copyca'), $('ca').querySelector('button')]) b.onclick = async () => {
+    let done = true;
+    try { await navigator.clipboard.writeText(coin); } catch { getSelection().selectAllChildren($('address')); done = false; }
+    b.textContent = done ? 'Copied' : 'Selected, press Ctrl+C'; setTimeout(() => b.textContent = 'Copy address', 2500);
+  };
+  const menu = open => { $('nav').classList.toggle('open', open); $('menu').setAttribute('aria-expanded', open); };
+  $('menu').onclick = () => menu(!$('nav').classList.contains('open'));
+  $('nav').onclick = () => menu(false);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+
+  // motion plays until the button pauses it, whatever the system's setting; this browser remembers the choice
+  const calm = new EventTarget();
+  function motion() {
+    calm.matches = localStorage.getItem('motion') === 'off';
+    $('motion').textContent = calm.matches ? 'Play motion' : 'Pause motion'; calm.dispatchEvent(new Event('change'));
+  }
+  $('motion').onclick = () => { localStorage.setItem('motion', calm.matches ? 'on' : 'off'); motion(); };
+  motion();
+
+  // the status panel lies back at the bottom of the screen and stands up as it scrolls into view
+  const panel = document.querySelector('#status .panel'), above = document.querySelector('#status .top');
+  function stand() {
+    const p = calm.matches ? 1 : Math.max(0, Math.min(1, (innerHeight - above.getBoundingClientRect().bottom) / (innerHeight * .5))), left = (1 - p) ** 1.5;
+    panel.style.transform = left ? `perspective(1400px) scale(${1 - left * .13}) rotateX(${left * Math.asin(Math.min(.4, 170 / panel.offsetHeight))}rad)` : '';
+  }
+  addEventListener('scroll', stand, { passive: true }); addEventListener('resize', stand); calm.addEventListener('change', stand); stand();
+
+  // thin rain behind the title; still without motion, and off when out of sight
+  const cv = $('rain'), g = cv.getContext('2d');
+  let ink, drops = [], seen = true, running = false, last = 0;
+  function size() {
+    const d = Math.min(devicePixelRatio || 1, 2); cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; g.setTransform(d, 0, 0, d, 0, 0);
+    drops = Array.from({ length: Math.round(cv.clientWidth / 11) }, () => ({ x: Math.random() * cv.clientWidth, y: Math.random() * cv.clientHeight, l: 14 + Math.random() * 46, v: 25 + Math.random() * 70, a: .08 + Math.random() * .26 }));
+    paint(0); draw();
+  }
+  function paint(dt) {
+    const w = cv.clientWidth, h = cv.clientHeight; g.clearRect(0, 0, w, h);
+    for (const p of drops) {
+      p.y += p.v * dt; if (p.y - p.l > h) { p.y = 0; p.x = Math.random() * w; }
+      // faint in the middle
+      const mid = Math.min(1, .25 + Math.hypot((p.x - w / 2) / (w / 2), (p.y - h / 2) / (h / 2))), s = g.createLinearGradient(0, p.y - p.l, 0, p.y);
+      s.addColorStop(0, 'transparent'); s.addColorStop(1, `rgb(${ink} / ${p.a * mid})`); g.fillStyle = s; g.fillRect(p.x, p.y - p.l, 1, p.l);
+    }
+  }
+  function tick(t) { if (!seen || document.hidden || calm.matches) { running = false; return; } paint(Math.min(.5, (t - last) / 1000)); last = t; requestAnimationFrame(tick); }
+  const start = () => { if (!running && seen && !document.hidden && !calm.matches) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; start(); }).observe(cv);
+  new ResizeObserver(size).observe(cv); calm.addEventListener('change', start);
+
+  // the aurora: curtains in the blue of the data and the bronze of the tripod. Drawn small and stretched, about 24 times
+  // a second, so that it takes little from the graphics card the model may be using
+  (() => {
+    const c = $('aurora'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' });
+    const flat = () => document.documentElement.classList.add('still');
+    if (!gl) return flat();
+    const program = gl.createProgram();
+    for (const [kind, code] of [[gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, `
+      precision highp float;
+      uniform vec2 size; uniform float t, day;
+      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+      // one curtain: a bright lower hem that wanders, and rays that fade upwards from it
+      float curtain(vec2 p, float hem, float tall, float seed) {
+        float x = p.x + .22 * noise(vec2(p.y * 1.6 + seed, t * .06));
+        float y = p.y - hem - .34 * (noise(vec2(x * 1.3 + seed, t * .05)) - .5) - .07 * (noise(vec2(x * 4. - seed, t * .09)) - .5);
+        float rays = .45 + .55 * noise(vec2(x * 9. + seed * 3., t * .16)) * (.6 + .8 * noise(vec2(x * 26. - seed, t * .22)));
+        float veil = .25 + .75 * smoothstep(.25, .75, noise(vec2(x * 1.1 - t * .035, seed)));
+        return smoothstep(-.07, .05, y) * exp(-max(y, 0.) / tall) * rays * veil;
+      }
+      void main() {
+        vec2 uv = gl_FragCoord.xy / size, p = vec2(uv.x * max(size.x / size.y, .8), uv.y);
+        vec3 blue = mix(vec3(.498, .525, .933), vec3(.29, .314, .812), day), violet = mix(vec3(.36, .27, .72), vec3(.47, .36, .86), day), bronze = mix(vec3(.78, .56, .32), vec3(.80, .54, .25), day);
+        float a = curtain(p, .52, .24, 3.1), b = curtain(p, .36, .30, 17.7), d = curtain(p, .66, .17, 41.3);
+        vec3 sum = blue * a * .95 + violet * b * .80 + bronze * d * .95;
+        float w = a * .95 + b * .80 + d * .95, alpha = (1. - exp(-w * 1.5)) * mix(.46, .32, day);
+        gl_FragColor = vec4(sum / max(w, .001) * alpha, alpha) + (hash(gl_FragCoord.xy) - .5) / 255.;
+      }`]]) {
+      const s = gl.createShader(kind); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(program, s);
+    }
+    gl.bindAttribLocation(program, 0, 'p'); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return flat();
+    gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const at = k => gl.getUniformLocation(program, k), size = at('size'), time = at('t'), day = at('day');
+    let clock = 40, last = 0, going = false;
+    function draw() {
+      const w = Math.max(1, Math.round(innerWidth / 4)), h = Math.max(1, Math.round(innerHeight / 4));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
+      gl.uniform2f(size, w, h); gl.uniform1f(time, clock); gl.uniform1f(day, document.documentElement.dataset.theme === 'light' ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function step(now) {
+      if (document.hidden || calm.matches) { going = false; return; }
+      if (now - last >= 40) { clock += Math.min(.1, (now - last) / 1000); last = now; draw(); }
+      requestAnimationFrame(step);
+    }
+    const go = () => { if (!going && !document.hidden && !calm.matches) { going = true; last = performance.now(); requestAnimationFrame(step); } };
+    addEventListener('resize', draw); addEventListener('theme', draw); calm.addEventListener('change', go); document.addEventListener('visibilitychange', go);
+    c.addEventListener('webglcontextlost', flat);
+    draw(); go();
+  })();
+
+  // white or black; this browser remembers the choice
+  function theme() {
+    const light = document.documentElement.dataset.theme === 'light', name = `Switch to ${light ? 'black' : 'white'} mode`;
+    $('theme').setAttribute('aria-label', name); $('theme').title = name; ink = light ? '0 0 0' : '255 255 255'; paint(0);
+    dispatchEvent(new Event('theme'));
+  }
+  $('theme').onclick = () => { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? 'dark' : 'light'; localStorage.setItem('theme', d.theme); theme(); };
+  theme();
+
+  document.onvisibilitychange = () => { start(); if (!document.hidden && $('ask').hidden) load(); };
+  load();
+</script>
+<script src="/scene.js" defer></script>
+<script src="/gsap.js" defer></script>
+<script src="/scroll.js" defer></script>
+</body>
+</html>

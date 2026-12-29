@@ -1,0 +1,16 @@
+/target
+/models
+/data
+
+# keys and other secrets
+kunci-*.txt
+*.key
+.env
+
+# built programs, and files too large for a repository
+*.exe
+/assets/*.mp4
+/assets/logo-spin.gif
+
+# internal notes
+/docs/superpowers

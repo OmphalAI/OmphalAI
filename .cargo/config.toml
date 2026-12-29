@@ -1,0 +1,6 @@
+# Building on Windows without Microsoft's build tools (Rust's "gnu" toolchain): the GNU linker writes a broken import
+# table for this program, which then dies as it starts. LLD, which comes with Rust, does not.
+# With the MSVC toolchain this section is not used.
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+rustflags = ["-Clinker-flavor=ld.lld"]

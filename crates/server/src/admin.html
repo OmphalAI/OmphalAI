@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · OmphalAI</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 48px 20px; background: radial-gradient(60% 50% at 25% 10%, rgb(127 134 238 / .2), transparent), radial-gradient(55% 45% at 85% 25%, rgb(196 146 88 / .13), transparent), #000; background-attachment: fixed; color: #f0eeea; font: 16px/1.6 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 620px; margin: 0 auto; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 600; }
+  h1 { font: 400 40px/1.1 Arial, sans-serif; letter-spacing: -.025em; margin: 28px 0 10px; }
+  p { margin: 0; color: #b5b0a8; }
+  section { margin-top: 28px; padding: 24px; background: #101112; border: 1px solid rgb(255 255 255 / .12); border-top-color: rgb(255 255 255 / .45); border-radius: 8px; }
+  h2 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
+  label { display: block; font-weight: 500; margin-bottom: 8px; }
+  input { width: 100%; font: 15px/1.5 Consolas, monospace; color: inherit; background: #000; border: 1px solid rgb(255 255 255 / .45); border-radius: 8px; padding: 10px 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  button { font: 500 14px/1 inherit; font-family: inherit; color: #fff; background: #000; border: 1px solid rgb(255 255 255 / .4); border-radius: 99px; padding: 12px 18px; cursor: pointer; }
+  button.full { background: #fff; color: #000; border-color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  code { font-family: Consolas, monospace; color: #f0eeea; overflow-wrap: anywhere; }
+  .say { margin-top: 14px; } .say:empty { display: none; } .bad { color: #ff8a80; } .ok { color: #4cc38a; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><img src="/icon.png" width="36" height="36" alt="">OmphalAI</a>
+  <h1>Admin</h1>
+  <p>Post the ticker and contract address of the token on Robinhood Chain. Until then the page does not mention a token.</p>
+
+  <section id="login" hidden><form>
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <div class="row"><button class="full">Sign in</button></div>
+    <p class="say bad" id="wrong" role="alert"></p>
+  </form></section>
+
+  <div id="in" hidden>
+    <section>
+      <h2>On the page now</h2>
+      <p id="current"></p>
+      <div class="row"><button id="clear" type="button">Remove the address</button><button id="out" type="button">Sign out</button></div>
+    </section>
+    <section><form id="post">
+      <label for="ticker">Ticker</label>
+      <input id="ticker" autocomplete="off" spellcheck="false" maxlength="12" required>
+      <label for="address">New contract address</label>
+      <input id="address" placeholder="0x…" autocomplete="off" spellcheck="false" maxlength="60" required>
+      <p class="say" id="say" role="status"></p>
+      <div class="row"><button id="check">Check the address</button><button class="full" id="send" type="button" hidden>Post it on the page</button></div>
+    </form></section>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id), RPC = 'https://rpc.mainnet.chain.robinhood.com';
+  let checked = '';
+  const saved = () => sessionStorage.getItem('key') || '';
+  const api = (path, more = {}) => fetch(path, { ...more, headers: { 'Content-Type': 'application/json', ...(saved() && { Authorization: `Bearer ${saved()}` }) } });
+  const say = (text, kind = '') => { $('say').textContent = text; $('say').className = `say ${kind}`; };
+
+  async function enter() {
+    try {
+      const r = await api('/v1/status'), s = r.ok ? await r.json() : null, tried = saved();
+      if (!s?.you.admin) {
+        sessionStorage.removeItem('key'); $('in').hidden = true; $('login').hidden = false;
+        $('wrong').textContent = !tried ? '' : s ? 'This key works, but it is not an admin key.' : r.status === 401 ? 'This key does not work. Check it and try again.' : `The server answered with an error (${r.status}).`;
+        return;
+      }
+      $('login').hidden = true; $('in').hidden = false; $('out').hidden = !tried;
+      now(await (await fetch('/v1/token')).json());
+    } catch { $('login').hidden = false; $('wrong').textContent = 'The server does not answer. Try again.'; }
+  }
+  function now(t) {
+    const c = document.createElement('code'); c.textContent = t.address || '';
+    $('current').replaceChildren(t.address ? c : 'Nothing is posted. Visitors do not see a token.');
+    if (t.address) $('current').prepend(`${t.ticker || 'No ticker, so it is hidden'} `); if (t.address) $('current').append(` posted ${new Date(t.updated * 1000).toLocaleString('en')}`);
+    $('clear').hidden = !t.address;
+  }
+  async function put(address, ticker, done) {
+    $('send').disabled = $('clear').disabled = true;
+    try {
+      const r = await api('/v1/token', { method: 'POST', body: JSON.stringify({ address, ticker }) }), t = await r.json();
+      if (r.status === 401 || r.status === 403) return enter();
+      if (!r.ok) return say(t.error.message, 'bad');
+      now(t); say(done, 'ok'); $('send').hidden = true; $('address').value = $('ticker').value = ''; checked = '';
+    } catch { say('The server does not answer. Nothing was changed.', 'bad'); } finally { $('send').disabled = $('clear').disabled = false; }
+  }
+
+  // what the chain itself says about the address
+  const ask = (method, params) => fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(10000) }).then(r => r.json()).then(j => { if (j.error) throw Error(j.error.message); return j.result; });
+  const words = hex => { try { const b = Uint8Array.from(hex.slice(2).match(/../g) || [], h => parseInt(h, 16)), v = new DataView(b.buffer), n = v.getUint32(60); return new TextDecoder().decode(b.slice(64, 64 + n)).slice(0, 60); } catch { return ''; } };
+  $('post').onsubmit = async e => {
+    e.preventDefault(); const a = $('address').value.trim(), want = $('ticker').value.trim().toUpperCase(); $('ticker').value = want; $('send').hidden = true; checked = '';
+    if (!/^[0-9A-Z]{1,12}$/.test(want)) return say('A ticker has 1 to 12 letters and digits.', 'bad');
+    if (!/^0x[0-9a-f]{40}$/i.test(a)) return say('An address has 0x and then 40 digits from 0 to 9 and a to f.', 'bad');
+    $('check').disabled = true; say('Asking Robinhood Chain.');
+    let text, kind = 'bad';
+    try {
+      if (await ask('eth_getCode', [a, 'latest']) === '0x') text = 'There is no contract at this address on Robinhood Chain. Post it only if you are sure.';
+      else {
+        const [name, symbol] = await Promise.all(['0x06fdde03', '0x95d89b41'].map(data => ask('eth_call', [{ to: a, data }, 'latest']).then(words, () => '')));
+        text = name || symbol ? `Found on Robinhood Chain: ${name || 'no name'} (${symbol || 'no ticker'}). Is this your token?` : 'There is a contract here, but it does not say a token name. Post it only if you are sure.';
+        if (symbol.toUpperCase() === want) kind = 'ok'; else if (symbol) text += ` Its ticker is not ${want}.`;
+      }
+    } catch { text = 'Robinhood Chain did not answer, so the address is not checked. Compare it yourself before you post it.'; }
+    $('check').disabled = false;
+    if ($('address').value.trim() !== a || $('ticker').value !== want) return say('');
+    checked = a; say(text, kind); $('send').hidden = false;
+  };
+  $('address').oninput = $('ticker').oninput = () => { checked = ''; $('send').hidden = true; say(''); };
+  $('send').onclick = () => checked && put(checked, $('ticker').value, 'Posted. Visitors see it now.');
+  $('clear').onclick = () => confirm('Remove the token from the page?') && put(null, null, 'Removed from the page.');
+  $('out').onclick = () => { sessionStorage.removeItem('key'); enter(); };
+  $('login').firstElementChild.onsubmit = e => { e.preventDefault(); sessionStorage.setItem('key', $('key').value.trim()); $('key').value = ''; enter(); };
+  enter();
+</script>
+</body>
+</html>
