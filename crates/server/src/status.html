@@ -18,7 +18,8 @@
 <meta property="og:image:alt" content="The OmphalAI logo: a blue sphere in a gold cage">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@OmphalAI">
-<link rel="icon" type="image/png" href="/icon.png">
+<link rel="icon" type="image/png" href="/icon.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" href="/icon-dark.png" media="(prefers-color-scheme: dark)">
 <script>
   // black unless this browser chose white; set before anything is drawn
   document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
@@ -56,7 +57,8 @@
   .head { position: relative; height: 56px; margin-inline: calc(var(--pad) - 20px); border-radius: 99px; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 11px 0 16px; }
   .head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 1px solid var(--edge); background: var(--bar); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 10px 30px rgb(0 0 0 / .22), inset 0 1px rgb(255 255 255 / .1); }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-  .logo { position: relative; width: 40px; height: 40px; flex: none; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .1); } .logo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .logo { position: relative; width: 40px; height: 40px; flex: none; background: #000; border-radius: 50%; box-shadow: 0 0 0 1px rgb(var(--fg) / .18); } [data-theme=light] .logo { background: #fff; }
+  [data-theme=light] .logo .night, :root:not([data-theme=light]) .logo .noon { display: none; } .logo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
   .solid .logo img { visibility: hidden; } .flat .logo canvas { display: none; }
   nav { display: flex; gap: 48px; }
   nav a { font-size: 14px; color: rgb(var(--fg) / .72); text-decoration: none; }
@@ -235,7 +237,7 @@
 <canvas id="aurora" aria-hidden="true"></canvas>
 <div class="frame">
 <header><div class="head">
-  <a class="brand" href="#top"><span class="logo"><img src="/icon.png" width="40" height="40" alt=""><canvas id="logo" aria-hidden="true"></canvas></span>OmphalAI</a>
+  <a class="brand" href="#top"><span class="logo"><img class="night" src="/icon-dark.png" width="40" height="40" alt=""><img class="noon" src="/icon.png" width="40" height="40" alt=""><canvas id="logo" aria-hidden="true"></canvas></span>OmphalAI</a>
   <nav id="nav" aria-label="Page">
     <a href="#chat">Chat</a><a href="#status">Status</a><a href="#features">Features</a><a href="#connect">Connect</a><a href="#access">Access</a><a href="#token" id="tokenlink" hidden>Token</a>
   </nav>

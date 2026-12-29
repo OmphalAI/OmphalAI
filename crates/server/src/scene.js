@@ -326,9 +326,9 @@
   const mark = { canvas: logo, fine: 4, seen: false, moving: () => spun !== facing(), draw: (t, dt, aspect) => {
     const to = facing(); if (spun == null) spun = to - (calm.matches ? 0 : TAU / 2);
     spun = calm.matches ? to : spun + (to - spun) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(to - spun) < .002) spun = to;
-    camera([0, .75, 7.5], [0, .02, 0], .37, aspect); // leaves room for the white disc behind it
+    camera([0, .75, 7.5], [0, .02, 0], .37, aspect); // leaves room for the disc behind it, which is white or black with the page
     const w = all(spinZ(-.14), spinY(spun));
-    put('logocore', w, { glow: [.012, .018, .16], lit: 1, light: 2.6 }); put('logonet', w, { light: 3 });
+    put('logocore', w, { glow: [.012, .018, .16], lit: 1, light: day ? 2.6 : 2.2 }); put('logonet', w, { light: day ? 3 : 2.3 });
     root.classList.add('solid'); // the page takes the still picture away
   } };
 

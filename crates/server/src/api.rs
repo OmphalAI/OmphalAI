@@ -122,6 +122,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/scroll.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], include_str!("scroll.js")) }))
         .route("/scene.glb", get(|| async { ([(header::CONTENT_TYPE, "model/gltf-binary")], include_bytes!("scene.glb").as_slice()) }))
         .route("/icon.png", get(|| async { ([(header::CONTENT_TYPE, "image/png")], include_bytes!("icon.png").as_slice()) }))
+        .route("/icon-dark.png", get(|| async { ([(header::CONTENT_TYPE, "image/png")], include_bytes!("icon-dark.png").as_slice()) }))
         .route("/card.jpg", get(|| async { ([(header::CONTENT_TYPE, "image/jpeg")], include_bytes!("card.jpg").as_slice()) }))
         .route("/admin", get(|| async { Html(include_str!("admin.html")) }))
         .route("/health", get(health))
@@ -785,7 +786,7 @@ mod tests {
         assert_eq!(Posted::open(file.clone()).unwrap().get().address.as_deref(), Some(a), "it stays after a restart");
         assert_eq!(s.post(path, &boss, json!({"address": null})).0, 200);
         assert!(s.get(path, "").1["address"].is_null() && s.get(path, "").1["ticker"].is_null());
-        for p in ["/admin", "/icon.png"] {
+        for p in ["/admin", "/icon.png", "/icon-dark.png"] {
             assert_eq!(s.raw(&format!("GET {p} HTTP/1.1\r\nHost: 127.0.0.1"), "").bytes().skip(9).take(3).map(|b| b.unwrap() as char).collect::<String>(), "200", "{p}");
         }
     }
