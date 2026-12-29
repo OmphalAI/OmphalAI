@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OmphalAI · Your own AI server</title>
 <meta name="description" content="Your own AI server, shared by several people. The model runs on your computer and works with apps made for OpenAI.">
 <link rel="canonical" href="https://omphalai.xyz/">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OmphalAI">
 <meta property="og:title" content="OmphalAI · Your own AI server">
@@ -21,8 +21,8 @@
 <link rel="icon" type="image/png" href="/icon.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" href="/icon-dark.png" media="(prefers-color-scheme: dark)">
 <script>
-  // black unless this browser chose white; set before anything is drawn
-  document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+  // white unless this browser chose black; set before anything is drawn
+  if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 </script>
 <style>
   :root {
@@ -645,6 +645,7 @@ print(answer.choices[0].message.content)`, `curl ${url}/v1/chat/completions \\
   function theme() {
     const light = document.documentElement.dataset.theme === 'light', name = `Switch to ${light ? 'black' : 'white'} mode`;
     $('theme').setAttribute('aria-label', name); $('theme').title = name; ink = light ? '0 0 0' : '255 255 255'; paint(0);
+    document.querySelector('meta[name=theme-color]').content = light ? '#ffffff' : '#000000';
     dispatchEvent(new Event('theme'));
   }
   $('theme').onclick = () => { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? 'dark' : 'light'; localStorage.setItem('theme', d.theme); theme(); };
